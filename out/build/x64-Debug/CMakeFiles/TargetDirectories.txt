@@ -1,0 +1,3 @@
+E:/Dart/parallel_project/parallel_mpi_project/out/build/x64-Debug/CMakeFiles/parallel_grid.dir
+E:/Dart/parallel_project/parallel_mpi_project/out/build/x64-Debug/CMakeFiles/edit_cache.dir
+E:/Dart/parallel_project/parallel_mpi_project/out/build/x64-Debug/CMakeFiles/rebuild_cache.dir
