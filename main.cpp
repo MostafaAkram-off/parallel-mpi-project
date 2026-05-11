@@ -1,41 +1,10 @@
-// =================================================================
-//  Advanced Parallel Grid Processing with MPI
-//  Fayoum University – Parallel Computing Project 2026
-//
-//  Algorithms implemented:
-//    - Heat Diffusion   (Category A – Grid/Spatial)    – Blocking
-//    - Matrix Multiply  (Category B – Data/Computation) – Non-Blocking
-//
-//  Communication patterns:
-//    1. Blocking    (MPI_Send / MPI_Recv)   - Heat Diffusion ghost exchange
-//    2. Non-Blocking(MPI_Isend / MPI_Irecv) - Matrix Multiply gather
-//    3. Ring        (MPI_Sendrecv)           - Token ring & pipeline reduce
-//
-//  Other MPI features:
-//    - MPI_Comm_split  - organises processes into logical sub-groups
-//    - MPI_Bcast       - broadcast B matrix & algorithm choice
-//    - MPI_Scatterv    - distribute uneven row chunks
-//    - MPI_Gatherv     - collect uneven row results
-//    - MPI_Barrier     - synchronisation checkpoints
-//    - MPI_Wtime       - high-resolution timing
-//
-//  Usage:
-//    mpirun -np <N> ./parallel_grid [choice]
-//    choice:
-//      1 – Heat Diffusion
-//      2 – Matrix Multiplication (in-memory)
-//      3 – Matrix Multiplication (from files, big data)
-//      4 – Ring Communication demos
-//      5 – Deadlock demo & fixes
-//      6 – Run ALL  (benchmark)
-// =================================================================
+// Advanced Parallel Grid Processing with MPI
+// Fayoum University - Parallel Computing Project 2026
 
 #include <mpi.h>
 #include <iostream>
 #include <string>
 #include <cstdlib>
-#include <algorithm>
-#include <filesystem>
 
 #include "utils.h"
 #include "heat_diffusion.h"
@@ -57,21 +26,10 @@ static void print_menu(int rank) {
     std::cout << "  Choice: ";
 }
 
-// ─── MPI_Comm_split demonstration ─────────────────────────────────
+// split processes into two groups and do a reduce inside each group
 static void demo_comm_split(int rank, int size) {
-    // ---------------------------------------------------------------
-    //  PROCESS ORGANISATION with MPI_Comm_split
-    //
-    //  We divide all processes into two logical groups:
-    //    Group 0 (color=0): even ranks > "Grid workers"
-    //    Group 1 (color=1): odd  ranks > "Data workers"
-    //
-    //  Each group gets its own communicator (sub_comm).
-    //  Inside sub_comm, ranks are renumbered 0, 1, 2, …
-    //  This models independent parallel stages or pipeline segments.
-    // ---------------------------------------------------------------
-
-    int color = rank % 2;      // 0 = Grid, 1 = Data
+    // even ranks = group 0, odd ranks = group 1
+    int color = rank % 2;
     MPI_Comm sub_comm;
     MPI_Comm_split(MPI_COMM_WORLD, color, rank, &sub_comm);
 
@@ -79,28 +37,35 @@ static void demo_comm_split(int rank, int size) {
     MPI_Comm_rank(sub_comm, &sub_rank);
     MPI_Comm_size(sub_comm, &sub_size);
 
-    // Each sub-group can now coordinate independently
-    // (e.g., sub-group 0 could run heat diffusion in parallel
-    //  while sub-group 1 runs matrix multiplication)
+    // each group sums its ranks using MPI_Reduce on sub_comm
+    int local_val = rank;
+    int group_sum = 0;
+    MPI_Reduce(&local_val, &group_sum, 1, MPI_INT, MPI_SUM, 0, sub_comm);
+
+    // gather color and group_sum from all processes to rank 0
+    // each process sends: [color, group_sum (only valid at sub_rank 0)]
+    int my_info[2] = { color, (sub_rank == 0) ? group_sum : -1 };
+    int all_info[2 * 64] = {};  // supports up to 64 processes
+    MPI_Gather(my_info, 2, MPI_INT, all_info, 2, MPI_INT, 0, MPI_COMM_WORLD);
 
     if (rank == 0) {
-        std::cout << "\n[Comm Split] Processes split into 2 groups:\n";
-        std::cout << "  Group 0 (even ranks) > Grid   workers\n";
-        std::cout << "  Group 1 (odd  ranks) > Data   workers\n";
-    }
-    MPI_Barrier(MPI_COMM_WORLD);
-
-    // Each process reports its group membership
-    // (suppress output for large process counts to keep output clean)
-    if (size <= 8) {
-        std::cout << "  Global rank " << rank
-                  << " > Group " << color
-                  << ", sub-rank " << sub_rank
-                  << "/" << sub_size << "\n";
-        MPI_Barrier(MPI_COMM_WORLD);
+        std::cout << "[Comm Split] Processes split into 2 groups:\n";
+        // find the root of group 0 (sub_rank==0 in group 0 = global rank 0)
+        // find the root of group 1 (sub_rank==0 in group 1 = first odd rank)
+        for (int r = 0; r < size; r++) {
+            int c   = all_info[r * 2 + 0];
+            int gsum = all_info[r * 2 + 1];
+            if (gsum != -1) {  // this is a group root
+                std::cout << "  Group " << c
+                          << " root=rank" << r
+                          << "  rank-sum=" << gsum << "\n";
+            }
+        }
+        std::cout.flush();
     }
 
     MPI_Comm_free(&sub_comm);
+    MPI_Barrier(MPI_COMM_WORLD);
 }
 
 // -----------------------------------------------------------------
@@ -112,31 +77,6 @@ int main(int argc, char* argv[]) {
     int rank, size;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
     MPI_Comm_size(MPI_COMM_WORLD, &size);
-
-    // ── Fix working directory so "data/" folder is always found ───
-    // The exe lives in bin/, but data/ is in the project root.
-    // We move up one level automatically.
-    if (rank == 0) {
-        namespace fs = std::filesystem;
-        fs::path exe_dir = fs::path(__FILE__).parent_path();
-        // __FILE__ is the source file path; project root is its directory
-        // Alternatively, just check and create data/ relative to exe
-        fs::path data_dir = fs::current_path() / "data";
-        if (!fs::exists(data_dir)) {
-            // Try parent directory (in case running from bin/)
-            fs::path parent_data = fs::current_path().parent_path() / "data";
-            if (fs::exists(parent_data)) {
-                fs::current_path(fs::current_path().parent_path());
-            } else {
-                fs::create_directories(data_dir);
-            }
-        }
-    }
-    MPI_Barrier(MPI_COMM_WORLD);
-
-    // Demo MPI_Comm_split at startup
-    demo_comm_split(rank, size);
-    MPI_Barrier(MPI_COMM_WORLD);
 
     // ── Determine algorithm choice ─────────────────────────────────
     int choice = 6;   // default: run all
@@ -187,6 +127,10 @@ int main(int argc, char* argv[]) {
         case 6: {
             // ── Full benchmark ─────────────────────────────────────
             if (rank == 0) std::cout << "\n>>> Full Benchmark - all algorithms <<<\n";
+
+            // [0] Process organization demo
+            demo_comm_split(rank, size);
+            MPI_Barrier(MPI_COMM_WORLD);
 
             // [1] Heat Diffusion
             run_heat_diffusion(rank, size, 256, 256, 100);

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="E:\Dart\parallel_project\parallel_mpi_project\out\CMakeFiles\fe14baddb7c780118a64852bebdc4bca\generate.stamp.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{74AFAF35-43CB-3340-82B0-1433D5FA83DE}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

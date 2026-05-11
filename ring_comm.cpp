@@ -4,12 +4,7 @@
 #include <vector>
 #include <numeric>
 
-// ────────────────────────────────────────────────────────────────
-//  Demo 1 - Token ring
-//  Rank 0 starts with token = 0.
-//  Each hop increments the token by 1.
-//  After N hops the token should equal N (number of processes).
-// ────────────────────────────────────────────────────────────────
+// Token ring: rank 0 starts with token=0, each hop increments by 1
 void run_ring_token(int rank, int size) {
     print_section(rank, "Ring Communication  (MPI_Sendrecv token ring)");
 
@@ -20,18 +15,7 @@ void run_ring_token(int rank, int size) {
 
     double t_start = MPI_Wtime();
 
-    // ════════════════════════════════════════════════════════════
-    //  RING COMMUNICATION PATTERN
-    //
-    //  MPI_Sendrecv sends and receives in a single call, so there
-    //  is no risk of deadlock even though every process does both
-    //  simultaneously.  This is the canonical ring-pass idiom.
-    //
-    //  Steps:
-    //    1. Rank 0 sends token = 0 to rank 1.
-    //    2. Each rank receives, increments, forwards.
-    //    3. After `size` hops the token returns to rank 0.
-    // ════════════════════════════════════════════════════════════
+    // use MPI_Sendrecv to pass token around ring without deadlock
     for (int hop = 0; hop < size; hop++) {
         int recv_val = -1;
         MPI_Sendrecv(&token,    1, MPI_INT, next, hop,
@@ -53,13 +37,7 @@ void run_ring_token(int rank, int size) {
     }
 }
 
-// ────────────────────────────────────────────────────────────────
-//  Demo 2 - Ring reduce (pipeline accumulation)
-//  Each process holds a local array filled with its rank value.
-//  The array circulates the ring; each process adds its own data.
-//  After one full traversal rank 0 holds the element-wise sum
-//  of all ranks: expected sum = 0+1+2+…+(size-1).
-// ────────────────────────────────────────────────────────────────
+// Ring reduce: each process contributes rank value, result = sum of all ranks
 void run_ring_reduce(int rank, int size, int data_size) {
     print_section(rank, "Ring Reduce  (pipeline accumulation)");
 

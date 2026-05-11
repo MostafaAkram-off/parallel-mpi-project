@@ -58,17 +58,8 @@ void run_heat_diffusion(int rank, int size,
     // ── Main iteration loop ──────────────────────────────────────
     for (int iter = 0; iter < iterations; iter++) {
 
-        // ══════════════════════════════════════════════════════════
-        //  BLOCKING COMMUNICATION - odd-even ordering to avoid
-        //  deadlocks when all processes call Send simultaneously.
-        //
-        //  Rule:
-        //   Even ranks: Send first > then Recv
-        //   Odd  ranks: Recv first > then Send
-        //
-        //  This guarantees that for every Send there is a matching
-        //  Recv already posted, so no process blocks indefinitely.
-        // ══════════════════════════════════════════════════════════
+        // odd-even ordering to avoid deadlock:
+        // even ranks send first, odd ranks receive first
 
         // --- Exchange BOTTOM ghost (send my last real row to next) ---
         if (rank % 2 == 0) {

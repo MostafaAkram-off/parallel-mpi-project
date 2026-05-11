@@ -6,35 +6,13 @@
 // --- Print the deadlock explanation (rank 0 only) ---------------
 static void print_deadlock_explanation(int rank) {
     if (rank != 0) return;
-    std::cout << R"(
-  +---------------------------------------------------------+
-  |              DEADLOCK SCENARIO ANALYSIS                 |
-  +---------------------------------------------------------+
-  | BUGGY CODE (do NOT run):                               |
-  |                                                         |
-  |   if (rank == 0) {                                      |
-  |     MPI_Send(&data, N, MPI_INT, 1, 0, WORLD); // BLOCK |
-  |     MPI_Recv(&data, N, MPI_INT, 1, 0, WORLD, &s);      |
-  |   } else if (rank == 1) {                               |
-  |     MPI_Send(&data, N, MPI_INT, 0, 0, WORLD); // BLOCK |
-  |     MPI_Recv(&data, N, MPI_INT, 0, 0, WORLD, &s);      |
-  |   }                                                     |
-  +---------------------------------------------------------+
-  | WHY IT DEADLOCKS:                                       |
-  |  - P0 calls MPI_Send to P1  > blocks (P1 hasn't Recv'd)|
-  |  - P1 calls MPI_Send to P0  > blocks (P0 hasn't Recv'd)|
-  |  - Both are stuck waiting   > circular wait = DEADLOCK  |
-  +---------------------------------------------------------+
-  | WHEN IT OCCURS:                                         |
-  |  - Message size > MPI eager buffer (~4–16 KB)           |
-  |  - With small msgs MPI may buffer silently (lucky!)     |
-  |  - Reliable deadlock with MSG_SIZE = 100,000 ints       |
-  +---------------------------------------------------------+
-  | TWO FIXES DEMONSTRATED BELOW:                           |
-  |  Fix A - MPI_Sendrecv (send+recv in one atomic call)    |
-  |  Fix B - Alternate order (even=Send first, odd=Recv 1st)|
-  +---------------------------------------------------------+
-)";
+    // Deadlock happens when both P0 and P1 call MPI_Send first:
+    // P0 sends to P1 (blocks), P1 sends to P0 (blocks) -> circular wait
+    // Fix A: use MPI_Sendrecv (handles send+recv together, no deadlock)
+    // Fix B: alternate order - even ranks send first, odd ranks recv first
+    std::cout << "\n[Deadlock] Both processes calling Send first causes deadlock.\n";
+    std::cout << "  Fix A: MPI_Sendrecv\n";
+    std::cout << "  Fix B: Alternate send/recv order\n";
 }
 
 // --- Fix A: MPI_Sendrecv -----------------------------------------

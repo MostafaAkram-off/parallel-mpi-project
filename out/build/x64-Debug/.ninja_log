@@ -20,3 +20,11 @@
 1133	1446	8001453395780637	E:/Dart/parallel_project/parallel_mpi_project/bin/parallel_grid.exe	80925394a64b5d8d
 12	826	8001456748003301	CMakeFiles/parallel_grid.dir/main.cpp.obj	ddc97ee38cf4bbf
 826	1275	8001456756105438	E:/Dart/parallel_project/parallel_mpi_project/bin/parallel_grid.exe	80925394a64b5d8d
+35	861	8001486736347624	CMakeFiles/parallel_grid.dir/deadlock_demo.cpp.obj	65513106fe91e7f9
+30	870	8001486736287460	CMakeFiles/parallel_grid.dir/ring_comm.cpp.obj	c6f3ffd0ba8af27e
+15	874	8001486736044933	CMakeFiles/parallel_grid.dir/main.cpp.obj	ddc97ee38cf4bbf
+21	891	8001486736203027	CMakeFiles/parallel_grid.dir/heat_diffusion.cpp.obj	8d84992be8bea981
+25	915	8001486736240657	CMakeFiles/parallel_grid.dir/matrix_mult.cpp.obj	89c27a1f8d83e383
+915	1286	8001486745136835	E:/Dart/parallel_project/parallel_mpi_project/bin/parallel_grid.exe	80925394a64b5d8d
+48	1014	8002078270292445	CMakeFiles/parallel_grid.dir/main.cpp.obj	ddc97ee38cf4bbf
+1015	1596	8002078279966140	E:/Dart/parallel_project/parallel_mpi_project/bin/parallel_grid.exe	80925394a64b5d8d

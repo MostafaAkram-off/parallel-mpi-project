@@ -53,18 +53,8 @@ static void run_core(int rank, int size,
 
     double t_compute_end = MPI_Wtime();
 
-    // ════════════════════════════════════════════════════════════
-    //  NON-BLOCKING COMMUNICATION - gather results at rank 0
-    //
-    //  Each worker (rank ≥ 1) posts a non-blocking MPI_Isend.
-    //  Rank 0 posts non-blocking MPI_Irecv for every worker and
-    //  copies its own slice directly.
-    //  MPI_Waitall synchronises all pending operations.
-    //
-    //  Advantage: rank 0 can overlap its own copy with network
-    //  transfers happening in the background.
-    // ════════════════════════════════════════════════════════════
-
+    // non-blocking gather: rank 0 posts Irecv for each worker,
+    // workers use Isend, then Waitall to sync
     double t_comm = MPI_Wtime();
 
     if (rank == 0) {
