@@ -1,0 +1,16 @@
+# build output
+build/
+out/
+bin/
+*.exe
+*.ilk
+*.pdb
+*.obj
+*.o
+CMakeCache.txt
+CMakeFiles/
+*.vcxproj*
+*.sln
+# generated data
+data/*.bin
+data/*.txt
